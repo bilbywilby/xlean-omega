@@ -1,0 +1,24 @@
+[project]
+name = "xlean-omega"
+version = "0.1.0"
+description = "Minimal hardened repo – XLean Fortress Omega edition"
+authors = [{name = "Anthony", email = "you@example.com"}]
+requires-python = ">=3.11"
+license = {text = "MIT"}
+
+[project.urls]
+Homepage = "https://github.com/yourname/xlean-omega"
+
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+select = ["E", "F", "W", "C90"]
+ignore = ["E501"]  # handled by line-length
+
+[tool.pytest.ini_options]
+addopts = "--cov=src --cov-fail-under=95"
+testpaths = ["tests"]
