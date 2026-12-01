@@ -1,3 +1,4 @@
+import dataclasses
 import os
 import subprocess
 import sys
@@ -5,7 +6,17 @@ from pathlib import Path
 
 import pytest
 
-from src.main import _handle_sigint, _parse_payload, build_cli, main
+from src.main import _handle_sigint, _parse_payload, _to_json_ready, build_cli, main
+
+
+@dataclasses.dataclass
+class _DummyResp:
+    ok: bool
+
+
+class _ObjResp:
+    def __init__(self, val: int) -> None:
+        self.val = val
 
 
 def test_cli_execution():
@@ -32,6 +43,10 @@ def test_build_cli_and_main(monkeypatch, capsys):
     assert args.user_id == "ops"
     assert _parse_payload('{"msg": "hello"}') == {"msg": "hello"}
     assert _parse_payload("plain") == {"msg": "plain"}
+    assert _to_json_ready(_DummyResp(ok=True)) == {"ok": True}
+    assert _to_json_ready({"a": 1}) == {"a": 1}
+    assert _to_json_ready(_ObjResp(7)) == {"val": 7}
+    assert _to_json_ready(42) == "42"
 
     monkeypatch.setattr(sys, "argv", ["xlean-main", "--payload", '{"msg": "ping"}', "--pretty"])
     main()
