@@ -7,6 +7,7 @@ class RequestDTO(TypedDict):
     user_id: str
     payload: dict
 
+
 @dataclass(frozen=True)
 class Response:
     status: Literal["ok", "error"]
