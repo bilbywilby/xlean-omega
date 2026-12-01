@@ -2,6 +2,7 @@
 """Generate derived_area_metrics.json for wiki generator."""
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -97,8 +98,29 @@ def build_area_metrics(base_dir: Path = DEFAULT_BASE, write_output: bool = True)
     return metrics
 
 
-if __name__ == "__main__":
-    res = build_area_metrics(DEFAULT_BASE, write_output=True)
+def build_cli() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Compute derived PA area metrics")
+    parser.add_argument(
+        "--base-dir",
+        type=Path,
+        default=DEFAULT_BASE,
+        help="Base directory containing data/pa_ra_dataset.json",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Compute metrics and print summary without writing derived_area_metrics.json",
+    )
+    return parser
+
+
+def main() -> None:
+    args = build_cli().parse_args()
+    res = build_area_metrics(args.base_dir, write_output=not args.dry_run)
     chk_vals = res["_checks"]
     print("CHECKS:", {k: round(v, 2) for k, v in chk_vals.items()})
     print("TARGETS: ind27=15.97  sg27=10.28  ind27req=17.14  ind26=21.5")
+
+
+if __name__ == "__main__":
+    main()
