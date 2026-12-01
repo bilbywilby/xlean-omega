@@ -24,3 +24,34 @@ def test_gen_secret():
     assert len(s1) == 32
     assert len(s2) == 32
     assert s1 != s2
+
+
+def test_helpers_safe_listdir_read_log_human_uptime(tmp_path: Path, monkeypatch):
+    from src.utils import human_uptime, read_log, safe_listdir
+
+    assert safe_listdir(tmp_path / "missing") == []
+    file_target = tmp_path / "single.txt"
+    file_target.write_text("x", encoding="utf-8")
+    assert safe_listdir(file_target) == []
+
+    sub = tmp_path / "dir"
+    sub.mkdir()
+    (sub / "b.log").write_text("b", encoding="utf-8")
+    (sub / "a.log").write_text("a", encoding="utf-8")
+    assert safe_listdir(sub) == ["a.log", "b.log"]
+
+    monkeypatch.setattr(
+        Path, "iterdir", lambda self: (_ for _ in ()).throw(OSError("denied"))
+    )
+    assert safe_listdir(sub) == []
+    monkeypatch.undo()
+
+    log_file = tmp_path / "app.log"
+    log_file.write_bytes(b"0123456789abcdef")
+    assert read_log(log_file, max_bytes=6) == "abcdef"
+    assert read_log(tmp_path / "nope.log") == ""
+
+    assert human_uptime(0) == "0s"
+    assert human_uptime(-5) == "0s"
+    assert human_uptime(3661) == "1h 1m 1s"
+    assert human_uptime(90061) == "1d 1h 1m 1s"

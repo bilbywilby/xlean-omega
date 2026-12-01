@@ -1,0 +1,12 @@
+[flake8]
+max-line-length = 120
+extend-ignore = E501,E401,E402,E303
+exclude =
+    .git,
+    __pycache__,
+    .pytest_cache,
+    .coverage,
+    .venv,
+    venv,
+    build,
+    dist
