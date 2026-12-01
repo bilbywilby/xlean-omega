@@ -3,7 +3,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-from src.main import build_cli, main
+import pytest
+
+from src.main import _handle_sigint, _parse_payload, build_cli, main
 
 
 def test_cli_execution():
@@ -24,18 +26,20 @@ def test_cli_execution():
 
 def test_build_cli_and_main(monkeypatch, capsys):
     parser = build_cli()
-    args = parser.parse_args(["--payload", "hello"])
-    assert args.payload == "hello"
-    monkeypatch.setattr(sys, "argv", ["xlean-main", "--payload", "ping"])
+    args = parser.parse_args(["--payload", '{"msg": "hello"}', "--pretty", "--user-id", "ops"])
+    assert args.payload == '{"msg": "hello"}'
+    assert args.pretty is True
+    assert args.user_id == "ops"
+    assert _parse_payload('{"msg": "hello"}') == {"msg": "hello"}
+    assert _parse_payload("plain") == {"msg": "plain"}
+
+    monkeypatch.setattr(sys, "argv", ["xlean-main", "--payload", '{"msg": "ping"}', "--pretty"])
     main()
     captured = capsys.readouterr()
     assert "ok" in captured.out
 
 
 def test_handle_sigint(capsys):
-    import pytest
-    from src.main import _handle_sigint
-
     with pytest.raises(SystemExit) as exc:
         _handle_sigint(2, None)
     assert exc.value.code == 0

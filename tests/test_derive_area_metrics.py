@@ -1,7 +1,8 @@
 import json
+import sys
 from pathlib import Path
 
-from src.derive_area_metrics import build_area_metrics
+from src.derive_area_metrics import build_area_metrics, build_cli, main, mix, state_mix
 
 
 def test_build_area_metrics_67_counties(tmp_path: Path):
@@ -26,10 +27,7 @@ def test_build_area_metrics_67_counties(tmp_path: Path):
     assert "_checks" in out
 
 
-def test_mix_and_state_mix_edge_cases(tmp_path: Path):
-    import json
-    from src.derive_area_metrics import build_area_metrics, mix, state_mix
-
+def test_mix_and_state_mix_edge_cases(tmp_path: Path, monkeypatch, capsys):
     assert mix([]) is None
     assert mix([{"share26": 0.0, "app27": 10.0}]) is None
     assert state_mix([], "app27") == 0.0
@@ -49,3 +47,13 @@ def test_mix_and_state_mix_edge_cases(tmp_path: Path):
     res = build_area_metrics(tmp_path, write_output=False)
     assert not (data_dir / "derived_area_metrics.json").exists()
     assert res["1"]["mix_approved"] is None
+
+    parser = build_cli()
+    parsed = parser.parse_args(["--base-dir", str(tmp_path), "--dry-run"])
+    assert parsed.dry_run is True
+
+    monkeypatch.setattr(sys, "argv", ["derive_area_metrics.py", "--base-dir", str(tmp_path), "--dry-run"])
+    main()
+    out = capsys.readouterr().out
+    assert "CHECKS:" in out
+    assert "TARGETS:" in out
