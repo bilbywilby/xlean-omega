@@ -1,5 +1,6 @@
 import dataclasses
 import os
+import runpy
 import subprocess
 import sys
 from pathlib import Path
@@ -52,6 +53,17 @@ def test_build_cli_and_main(monkeypatch, capsys):
     main()
     captured = capsys.readouterr()
     assert "ok" in captured.out
+
+    monkeypatch.setattr(sys, "argv", ["xlean-main", "--payload", "raw"])
+    main()
+    raw_out = capsys.readouterr().out
+    assert "ok" in raw_out
+
+    script_path = Path(__file__).resolve().parents[1] / "src" / "main.py"
+    monkeypatch.setattr(sys, "argv", ["main.py", "--payload", "dunder"])
+    runpy.run_path(str(script_path), run_name="__main__")
+    dunder_out = capsys.readouterr().out
+    assert "ok" in dunder_out
 
 
 def test_handle_sigint(capsys):
