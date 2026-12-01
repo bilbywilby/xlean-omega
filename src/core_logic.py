@@ -1,6 +1,6 @@
 from __future__ import annotations
-from typing import Any
 from .types_defs import RequestDTO, Response
+
 
 def process_request(req: RequestDTO) -> Response:
     """Pure function – no side‑effects, < 7 cyclomatic complexity."""

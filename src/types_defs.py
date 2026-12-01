@@ -2,6 +2,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TypedDict, Literal
 
+
 class RequestDTO(TypedDict):
     user_id: str
     payload: dict
