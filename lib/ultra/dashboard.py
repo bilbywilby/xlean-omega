@@ -168,10 +168,15 @@ def run_dag():
 
 
 # --- TMU CSRF (tmu_patch_csrf.py) -----------------------------------
-import hashlib as _hl, hmac as _hm, os as _os, secrets as _sc, time as _tm
+import hashlib as _hl
+import hmac as _hm
+import os as _os
+import secrets as _sc
+import time as _tm
 from flask import jsonify as _jsonify, request as _req
 
-# per-process secret by default (restart = old tokens die); never derived from the auth token
+# per-process secret by default (restart = old tokens die); never derived
+# from the auth token
 _CSRF_KEY = (_os.environ.get("TM_CSRF_SECRET") or "").encode() or _sc.token_bytes(32)
 _CSRF_COOKIE = "tm_csrf"
 _CSRF_TTL = int(_os.environ.get("TM_CSRF_TTL", "43200"))
@@ -244,7 +249,9 @@ def _csrf_inject(resp):
 
 
 # --- TMU LOG+BIND (tmu_patch_logbind.py) ---
-import logging as _lb_lg, os as _lb_os, re as _lb_re
+import logging as _lb_lg
+import os as _lb_os
+import re as _lb_re
 from logging.handlers import RotatingFileHandler as _lb_RFH
 
 
@@ -289,7 +296,9 @@ def _lb_setup_logging():
 _lb_setup_logging()
 
 
-import argparse as _lb_ap, os as _lb_os2, sys as _lb_sys
+import argparse as _lb_ap
+import os as _lb_os2
+import sys as _lb_sys
 
 _LB_TOKEN_VARS = ('MASTER_DASHBOARD_TOKEN',)
 
@@ -324,7 +333,6 @@ def _lb_bind():
 if __name__ == "__main__":
     _lb_bind()
 # --- /TMU LOG+BIND ---
-
 
 
 # --- TMU SINK CONTAINMENT ---
@@ -413,6 +421,7 @@ if __name__ == "__main__":
     default_host = "0.0.0.0" if DASHBOARD_TOKEN else "127.0.0.1"
     host = os.environ.get("MASTER_DASHBOARD_HOST", default_host)
     if not DASHBOARD_TOKEN and host not in ("127.0.0.1", "localhost"):
-        sys.exit("Refusing to bind non-loopback without MASTER_DASHBOARD_TOKEN set.")
+        sys.exit("Refusing to bind non-loopback without MASTER_DASHBOARD_TO"
+                 "KEN set.")
     port = int(os.environ.get("MASTER_DASHBOARD_PORT", "5000"))
     app.run(host=host, port=port, debug=False)

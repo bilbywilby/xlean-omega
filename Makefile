@@ -1,4 +1,4 @@
-.PHONY: test lint clean run ci
+.PHONY: test lint clean run ci manifest verify
 
 test:
 	pytest -q
@@ -17,3 +17,10 @@ run:
 	PYTHONPATH=. python3 -m src.main --payload '{"msg": "ready"}' --pretty
 
 ci: lint test
+
+manifest:
+	python3 scripts/repo_verify.py manifest-write
+
+verify:
+	python3 scripts/repo_verify.py build-check
+	python3 scripts/repo_verify.py manifest-check
