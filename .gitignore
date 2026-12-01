@@ -18,3 +18,5 @@ build/
 Active_Projects/YouTubeDownloading/
 __pycache__/
 .tmu_backups/
+.coverage
+.pytest_cache/
