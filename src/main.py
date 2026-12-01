@@ -9,8 +9,12 @@ import signal
 import sys
 from typing import Any
 
-from .core_logic import process_request
-from .types_defs import RequestDTO
+try:
+    from .core_logic import process_request
+    from .types_defs import RequestDTO
+except ImportError:
+    from src.core_logic import process_request
+    from src.types_defs import RequestDTO
 
 
 def _handle_sigint(signum: int, frame: Any) -> None:

@@ -59,9 +59,8 @@ def test_build_cli_and_main(monkeypatch, capsys):
     raw_out = capsys.readouterr().out
     assert "ok" in raw_out
 
-    script_path = Path(__file__).resolve().parents[1] / "src" / "main.py"
     monkeypatch.setattr(sys, "argv", ["main.py", "--payload", "dunder"])
-    runpy.run_path(str(script_path), run_name="__main__")
+    runpy.run_module("src.main", run_name="__main__")
     dunder_out = capsys.readouterr().out
     assert "ok" in dunder_out
 
