@@ -1,4 +1,7 @@
+import importlib
 import json
+import runpy
+import warnings
 import sys
 from pathlib import Path
 
@@ -110,28 +113,11 @@ def test_mix_and_state_mix_edge_cases(tmp_path: Path, monkeypatch, capsys):
     assert "CHECKS:" in out
     assert "TARGETS:" in out
 
-    import os
-    import subprocess
-
-    repo_root = Path(__file__).resolve().parents[1]
-    env = os.environ.copy()
-    existing_pp = env.get("PYTHONPATH", "")
-    env["PYTHONPATH"] = (
-        str(repo_root) if not existing_pp else f"{repo_root}:{existing_pp}"
-    )
-    proc = subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "src.derive_area_metrics",
-            "--base-dir",
-            str(tmp_path),
-            "--dry-run",
-        ],
-        cwd=str(repo_root),
-        env=env,
-        capture_output=True,
-        text=True,
-    )
-    assert proc.returncode == 0
-    assert "CHECKS:" in proc.stdout
+    src_pkg = importlib.import_module("src")
+    monkeypatch.delitem(sys.modules, "src.derive_area_metrics", raising=False)
+    monkeypatch.delattr(src_pkg, "derive_area_metrics", raising=False)
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", category=RuntimeWarning)
+        runpy.run_module("src.derive_area_metrics", run_name="__main__")
+    dunder_out = capsys.readouterr().out
+    assert "CHECKS:" in dunder_out
