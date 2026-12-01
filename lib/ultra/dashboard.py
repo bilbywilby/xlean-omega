@@ -10,7 +10,7 @@ from flask import Flask, abort, jsonify, render_template_string, request
 
 app = Flask("termux-master-ultra")
 
-MASTER_STORAGE = Path(os.environ.get("MASTER_STORAGE", Path.home() / ".termux_master"))
+MASTER_STORAGE = Path(os.environ.get("MASTER_STORAGE", "~/.termux_master")).expanduser()
 DAGS_DIR = MASTER_STORAGE / "dags"
 LOGS_DIR = MASTER_STORAGE / "logs"
 LOCKS_DIR = MASTER_STORAGE / "locks"
@@ -79,6 +79,23 @@ def index():
 </body>
 </html>
 """
+    )
+
+
+@app.route("/api/health", methods=["GET"])
+def health_check():
+    _sc_guard_call("health_check")
+    writable = True
+    try:
+        _ensure_dirs()
+    except OSError:
+        writable = False
+    return jsonify(
+        {
+            "status": "ok" if writable else "degraded",
+            "storage": str(MASTER_STORAGE),
+            "writable": writable,
+        }
     )
 
 

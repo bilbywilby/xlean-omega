@@ -6,7 +6,7 @@ import pytest
 os.environ["MASTER_DASHBOARD_TOKEN"] = "testtoken"
 os.environ["MASTER_STORAGE"] = tempfile.mkdtemp(prefix="termux_master_")
 
-from lib.ultra.dashboard import app  # noqa: E402  (import AFTER env vars set)
+from lib.ultra.dashboard import app  # noqa: E402
 
 
 @pytest.fixture()
@@ -22,6 +22,15 @@ def test_401_without_token(client):
 def test_200_with_bearer_token(client):
     r = client.get("/api/dags", headers={"Authorization": "Bearer testtoken"})
     assert r.status_code == 200
+
+
+def test_health_endpoint(client):
+    r = client.get("/api/health", headers={"Authorization": "Bearer testtoken"})
+    assert r.status_code == 200
+    body = r.get_json()
+    assert body["status"] in ("ok", "degraded")
+    assert "storage" in body
+    assert isinstance(body["writable"], bool)
 
 
 def test_wrong_token_rejected(client):

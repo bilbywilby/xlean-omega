@@ -1,19 +1,19 @@
-SHELL := /bin/bash
-.DEFAULT_GOAL := dist
-PKG_NAME := xlean-omega
-DIST_DIR := dist
-ARCHIVE := $(DIST_DIR)/$(PKG_NAME).tar.gz
+.PHONY: test lint clean run ci
 
-.PHONY: dist clean
+test:
+	pytest -q
+	$(MAKE) clean
 
-dist:
-	mkdir -p $(DIST_DIR)
-	tar -czf $(ARCHIVE) \
-		--exclude='.git' \
-		--exclude='dist' \
-		--exclude='__pycache__' \
-		--exclude='*.pyc' \
-		install.sh Makefile pyproject.toml lib src tests docs
+lint:
+	ruff check . || flake8 .
+	@if command -v shellcheck >/dev/null 2>&1; then \
+		find . -maxdepth 3 -name "*.sh" -not -path "./.git/*" -exec shellcheck {} +; \
+	fi
 
 clean:
-	rm -rf $(DIST_DIR)
+	rm -rf .coverage .pytest_cache
+
+run:
+	PYTHONPATH=. python3 -m src.main --payload '{"msg": "ready"}' --pretty
+
+ci: lint test
