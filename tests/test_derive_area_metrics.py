@@ -24,3 +24,28 @@ def test_build_area_metrics_67_counties(tmp_path: Path):
     assert out["1"]["n_counties"] == 34
     assert out["2"]["n_counties"] == 33
     assert "_checks" in out
+
+
+def test_mix_and_state_mix_edge_cases(tmp_path: Path):
+    import json
+    from src.derive_area_metrics import build_area_metrics, mix, state_mix
+
+    assert mix([]) is None
+    assert mix([{"share26": 0.0, "app27": 10.0}]) is None
+    assert state_mix([], "app27") == 0.0
+    assert state_mix([{"share26": 0.0, "app27": 10.0}], "app27") == 0.0
+
+    data_dir = tmp_path / "data"
+    data_dir.mkdir(parents=True)
+    counties = [f"C{i}" for i in range(1, 68)]
+    dataset = {
+        "areas": {"1": counties[:67]},
+        "individual": [{"share26": 1.0, "app27": None, "req27": 10.0, "app26": 12.0, "counties": "ALL"}],
+        "individual_2026_only": [],
+        "small_group": [],
+        "terminations_oe2026": {"top20_pct": {}},
+    }
+    (data_dir / "pa_ra_dataset.json").write_text(json.dumps(dataset), encoding="utf-8")
+    res = build_area_metrics(tmp_path, write_output=False)
+    assert not (data_dir / "derived_area_metrics.json").exists()
+    assert res["1"]["mix_approved"] is None

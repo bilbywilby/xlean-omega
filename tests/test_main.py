@@ -30,3 +30,13 @@ def test_build_cli_and_main(monkeypatch, capsys):
     main()
     captured = capsys.readouterr()
     assert "ok" in captured.out
+
+
+def test_handle_sigint(capsys):
+    import pytest
+    from src.main import _handle_sigint
+
+    with pytest.raises(SystemExit) as exc:
+        _handle_sigint(2, None)
+    assert exc.value.code == 0
+    assert "shutdown" in capsys.readouterr().out.lower()
