@@ -16,3 +16,5 @@ build/
 *.tar.gz
 *.tgz
 Active_Projects/YouTubeDownloading/
+__pycache__/
+.tmu_backups/
