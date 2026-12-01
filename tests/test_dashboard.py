@@ -1,9 +1,10 @@
 import os
+import tempfile
 
 import pytest
 
 os.environ["MASTER_DASHBOARD_TOKEN"] = "testtoken"
-os.environ["MASTER_STORAGE"] = "/tmp/termux_master_test"
+os.environ["MASTER_STORAGE"] = tempfile.mkdtemp(prefix="termux_master_")
 
 from lib.ultra.dashboard import app  # noqa: E402  (import AFTER env vars set)
 

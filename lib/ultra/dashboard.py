@@ -182,6 +182,11 @@ def _csrf_cookie(resp, tok):
 def _csrf_guard():
     if _req.method in ("GET", "HEAD", "OPTIONS"):
         return None
+    auth_header = _req.headers.get("Authorization", "")
+    if DASHBOARD_TOKEN and auth_header.startswith("Bearer "):
+        token = auth_header.removeprefix("Bearer ").strip()
+        if _hm.compare_digest(token.encode(), DASHBOARD_TOKEN.encode()):
+            return None
     sent = _req.headers.get("X-CSRF-Token", "")
     ck = _req.cookies.get(_CSRF_COOKIE, "")
     if not sent or not _hm.compare_digest(sent.encode(), ck.encode()) or not _csrf_ok(sent):
