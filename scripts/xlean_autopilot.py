@@ -17,10 +17,17 @@ def _resolve_repo(target: str | None) -> Path:
     candidates: list[Path] = []
     if target:
         p = Path(target).expanduser()
+        alias_map = {
+            "xlean": Path.home() / "projects/xlean-omega",
+            "xlean-omega": Path.home() / "projects/xlean-omega",
+        }
+        if target in alias_map:
+            candidates.append(alias_map[target])
         candidates.extend([
             p,
             p / "xlean-omega",
             Path.home() / "projects" / p.name,
+            Path.home() / "projects" / f"{p.name}-omega",
         ])
     else:
         candidates.extend([
