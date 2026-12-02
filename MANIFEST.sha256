@@ -31,4 +31,5 @@ f29f6c6bb7433d8ec6fd396700a649e7f371fd048f35223ff79a3732c93027a3  ./tests/test_d
 9cee5fcb879a2e1015eb3db1db7acab13eb4f2b7bca3019f858986fed04ef6b3  ./tests/test_helpers_audit.py
 9a504d58a4d267690664a6f728b3e148adce9b6b8fe0fa2add463518bbe80fbc  ./tests/test_main.py
 8ffa35da49c14567204407b62950a92c8285975a7b14a7149630aa42d0ba933c  ./tests/test_repo_verify.py
+d73b67f3c6c8731548a96d685ebcb1aaf70821f57219f07655deecc420c608bb  ./tests/test_tmu_cui.py
 49486f30473ea5c5bf35e77b6bc5b390177583e7e8cd010f22d6504a18e39eaa  ./tests/test_utils.py
