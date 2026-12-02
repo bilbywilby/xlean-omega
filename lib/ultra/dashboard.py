@@ -25,7 +25,8 @@ def _ensure_dirs() -> None:
 @app.before_request
 def verify_auth() -> None:
     """Bearer-token-only auth. No query-string or form fallback."""
-    if not DASHBOARD_TOKEN:
+    active_token = _tmu_expected_token() or DASHBOARD_TOKEN
+    if not active_token:
         return  # loopback-only development mode (enforced at startup)
 
     auth_header = request.headers.get("Authorization", "")
@@ -33,7 +34,7 @@ def verify_auth() -> None:
         abort(401, description="Missing or invalid Authorization header")
 
     token = auth_header.removeprefix("Bearer ").strip()
-    if not hmac.compare_digest(token.encode(), DASHBOARD_TOKEN.encode()):
+    if not hmac.compare_digest(token.encode(), active_token.encode()):
         abort(401, description="Invalid authentication token")
 
 
@@ -425,3 +426,36 @@ if __name__ == "__main__":
                  "KEN set.")
     port = int(os.environ.get("MASTER_DASHBOARD_PORT", "5000"))
     app.run(host=host, port=port, debug=False)
+
+# --- TMU Bearer & Env Token Alignment ---
+import hmac as _tmu_hmac
+import os as _tmu_os
+
+
+def _tmu_expected_token() -> str:
+    env_tok = _tmu_os.environ.get("MASTER_DASHBOARD_TOKEN", "").strip()
+    if env_tok:
+        return env_tok
+    for candidate in (
+        Path.home() / ".secrets/master_dashboard_token",
+        Path.home() / ".config/tmu/dashboard.token",
+    ):
+        if candidate.is_file():
+            val = candidate.read_text(encoding="utf-8").strip()
+            if val:
+                return val
+    return ""
+
+
+def _tmu_extract_bearer(headers) -> str:
+    auth = (headers.get("Authorization") or "").strip()
+    if auth.lower().startswith("bearer "):
+        return auth[7:].strip()
+    return (headers.get("X-Dashboard-Token") or headers.get("X-Auth-Token") or "").strip()
+
+
+def _tmu_token_valid(provided: str) -> bool:
+    expected = _tmu_expected_token()
+    if not expected or not provided:
+        return False
+    return _tmu_hmac.compare_digest(expected.encode("utf-8"), provided.encode("utf-8"))

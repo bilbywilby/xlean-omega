@@ -24,3 +24,7 @@ manifest:
 verify:
 	python3 scripts/repo_verify.py build-check
 	python3 scripts/repo_verify.py manifest-check
+
+.PHONY: verify-cui
+verify-cui:
+	@./scripts/verify_cui_and_manifest.sh "$(CURDIR)"

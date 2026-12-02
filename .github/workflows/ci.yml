@@ -49,3 +49,11 @@ jobs:
             dist/*.tar.gz
             .coverage
           if-no-files-found: ignore
+      - name: Verify CUI, tests, and manifest
+        env:
+          MASTER_DASHBOARD_TOKEN: ci-verify-token
+          TMPDIR: ${{ runner.temp }}/tmu_tmp
+        run: |
+          mkdir -p "$TMPDIR"
+          chmod 0700 scripts/verify_cui_and_manifest.sh
+          ./scripts/verify_cui_and_manifest.sh "$GITHUB_WORKSPACE"
