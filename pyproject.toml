@@ -4,8 +4,7 @@ version = "0.1.0"
 description = "Minimal hardened repo – XLean Fortress Omega edition"
 authors = [{name = "Anthony", email = "you@example.com"}]
 requires-python = ">=3.11"
-license = {text = "MIT"}
-
+license = "MIT"
 [project.urls]
 Homepage = "https://github.com/yourname/xlean-omega"
 
