@@ -9,6 +9,8 @@ export TMPDIR="$TMP_ROOT"
 export COVERAGE_FILE="$TMP_ROOT/.coverage"
 export MASTER_DASHBOARD_TOKEN="${MASTER_DASHBOARD_TOKEN:-devtoken}"
 
+trap 'rm -f "$COVERAGE_FILE"' EXIT
+
 cd "$REPO_DIR"
 
 echo "[1/4] Running flake8 lint checks..."
@@ -24,7 +26,9 @@ fi
 
 echo "[2/4] Running CUI, GUI/CUI, and pytest coverage checks..."
 for test_script in \
+  "$REPO_DIR/.tmp/test_tmu_cui_run_logs.py" \
   "$HOME/.tmp/test_tmu_cui_run_logs.py" \
+  "$REPO_DIR/test_tmu_gui_cui.py" \
   "$HOME/test_tmu_gui_cui.py"
 do
   if [ -f "$test_script" ]; then
@@ -61,5 +65,3 @@ else
   echo "No scripts/repo_verify.py or MANIFEST.sha256 found in $REPO_DIR" >&2
   exit 1
 fi
-
-rm -f "$COVERAGE_FILE"
