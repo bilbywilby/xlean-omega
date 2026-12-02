@@ -205,10 +205,13 @@ def _csrf_cookie(resp, tok):
 def _csrf_guard():
     if _req.method in ("GET", "HEAD", "OPTIONS"):
         return None
+    active_token = (
+        _tmu_expected_token() if "_tmu_expected_token" in globals() else ""
+    ) or DASHBOARD_TOKEN
     auth_header = _req.headers.get("Authorization", "")
-    if DASHBOARD_TOKEN and auth_header.startswith("Bearer "):
+    if active_token and auth_header.startswith("Bearer "):
         token = auth_header.removeprefix("Bearer ").strip()
-        if _hm.compare_digest(token.encode(), DASHBOARD_TOKEN.encode()):
+        if _hm.compare_digest(token.encode(), active_token.encode()):
             return None
     sent = _req.headers.get("X-CSRF-Token", "")
     ck = _req.cookies.get(_CSRF_COOKIE, "")
