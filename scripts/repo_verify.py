@@ -36,52 +36,71 @@ def atomic_write_text(path: Path, text: str, mode: int = 0o600) -> None:
 def _should_skip(rel_parts: tuple[str, ...], name: str) -> bool:
     if any(part in EXCLUDED_DIRS for part in rel_parts):
         return True
-    if name in EXCLUDED_FILES or (
-        name.endswith(".tmp")
-    ):
+    if name in EXCLUDED_FILES or name.endswith(".tmp"):
         return True
     return False
 
 
-def build_manifest(root: Path) -> str:
-    entries: list[str] = []
+def collect_file_digests(root: Path) -> dict[str, str]:
+    digests: dict[str, str] = {}
     for dirpath, dirnames, filenames in os.walk(root):
         dp = Path(dirpath)
         rel_dir = dp.relative_to(root)
         dirnames[:] = sorted(
-            d
-            for d in dirnames
-            if not _should_skip(rel_dir.parts + (d,), d)
+            d for d in dirnames if not _should_skip(rel_dir.parts + (d,), d)
         )
         for fname in sorted(filenames):
             rel_parts = rel_dir.parts if rel_dir != Path(".") else ()
             if _should_skip(rel_parts, fname):
                 continue
             fpath = dp / fname
-            digest = hashlib.sha256(fpath.read_bytes()).hexdigest()
             rel_str = f"./{fpath.relative_to(root).as_posix()}"
-            entries.append(f"{digest}  {rel_str}")
-    entries.sort(key=lambda line: line.split("  ", 1)[1])
-    return "\n".join(entries) + ("\n" if entries else "")
+            digests[rel_str] = hashlib.sha256(fpath.read_bytes()).hexdigest()
+    return dict(sorted(digests.items(), key=lambda item: item[0]))
 
 
-def verify_manifest(root: Path, manifest_path: Path) -> bool:
+def build_manifest(root: Path) -> str:
+    digests = collect_file_digests(root)
+    lines = [f"{digest}  {rel_str}" for rel_str, digest in digests.items()]
+    return "\n".join(lines) + ("\n" if lines else "")
+
+
+def verify_manifest(
+    root: Path, manifest_path: Path, strict: bool = False
+) -> tuple[bool, list[str]]:
+    errors: list[str] = []
     if not manifest_path.is_file():
-        return False
+        return False, [f"Missing manifest: {manifest_path}"]
+
     raw_lines = manifest_path.read_text(encoding="utf-8").splitlines()
     lines = [ln for ln in raw_lines if ln.strip()]
-    for ln in lines:
+    expected_map: dict[str, str] = {}
+
+    for idx, ln in enumerate(lines, start=1):
         parts = ln.split("  ", 1)
         if len(parts) != 2:
-            return False
+            errors.append(f"Malformed manifest entry on line {idx}: {ln}")
+            continue
         expected_hash, rel_name = parts
-        target = (root / rel_name).resolve()
+        norm_name = rel_name if rel_name.startswith("./") else f"./{rel_name}"
+        expected_map[norm_name] = expected_hash
+        target = (root / norm_name).resolve()
         if not target.is_file():
-            return False
+            errors.append(f"Missing file: {norm_name}")
+            continue
         actual_hash = hashlib.sha256(target.read_bytes()).hexdigest()
         if actual_hash != expected_hash:
-            return False
-    return True
+            errors.append(
+                f"Checksum mismatch: {norm_name} "
+                f"(expected {expected_hash[:12]}..., got {actual_hash[:12]}...)"
+            )
+
+    if strict:
+        current_map = collect_file_digests(root)
+        for rel_str in sorted(set(current_map) - set(expected_map)):
+            errors.append(f"Untracked/unmanifested file in strict mode: {rel_str}")
+
+    return len(errors) == 0, errors
 
 
 def _run_cmd(cmd: list[str], cwd: Path) -> int:
@@ -113,8 +132,13 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser(
         "manifest-write", help="Atomically regenerate MANIFEST.sha256"
     )
-    sub.add_parser(
-        "manifest-check", help="Verify MANIFEST.sha256 checksums"
+    check_parser = sub.add_parser(
+        "manifest-check", help="Verify MANIFEST.sha256 checksums (read-only)"
+    )
+    check_parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Fail if unmanifested files exist in the workspace",
     )
     sub.add_parser(
         "build-check",
@@ -128,7 +152,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "manifest-write":
         content = build_manifest(root)
         atomic_write_text(manifest_file, content, mode=0o600)
-        if not verify_manifest(root, manifest_file):
+        ok, errors = verify_manifest(root, manifest_file, strict=False)
+        if not ok:
+            for err in errors:
+                print(err, file=sys.stderr)
             print(
                 "Manifest verification failed immediately after write",
                 file=sys.stderr,
@@ -138,10 +165,13 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "manifest-check":
-        if verify_manifest(root, manifest_file):
+        ok, errors = verify_manifest(root, manifest_file, strict=args.strict)
+        if ok:
             print("MANIFEST.sha256: OK")
             return 0
-        print("MANIFEST.sha256: MISMATCH or MISSING", file=sys.stderr)
+        print("MANIFEST.sha256: FAILED", file=sys.stderr)
+        for err in errors:
+            print(f"  - {err}", file=sys.stderr)
         return 1
 
     if args.cmd == "build-check":
